@@ -2,7 +2,13 @@
 // in JS 0.1 + 0.2 is 0.30000000000000004.
 
 // "12.50" / "12,50" / "1,234.56" / "1.234,56" / "1,500" -> 1250 / 1250 / 123456 / 123456 / 150000 (or null)
+// "35 + 12,50" adds up, for a bill typed item by item or split in parts -> 4750
 export function parseAmount(text) {
+  const parts = String(text).split('+');
+  if (parts.length > 1) {
+    const each = parts.map(parseAmount);
+    return each.every((cents) => cents !== null) ? each.reduce((sum, cents) => sum + cents, 0) : null;
+  }
   let clean = String(text).trim().replace(/(R\$|\$|\s)/g, '');
   const lastDot = clean.lastIndexOf('.');
   const lastComma = clean.lastIndexOf(',');

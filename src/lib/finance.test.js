@@ -19,6 +19,15 @@ describe('amounts', () => {
     expect(parseAmount('10.999')).toBe(1099900); // a thousands dot, not three decimals
   });
 
+  it('adds up a bill typed in parts', () => {
+    expect(parseAmount('35 + 12,50')).toBe(4750);
+    expect(parseAmount('R$ 1.200 + 89,90 + 10')).toBe(129990);
+    // one bad part and the whole thing isn't a number
+    expect(parseAmount('35 + abc')).toBeNull();
+    expect(parseAmount('35 +')).toBeNull();
+    expect(parseAmount('+')).toBeNull();
+  });
+
   it('writes reais', () => {
     expect(formatMoney(123456).replace(/\s/g, ' ')).toBe('R$ 1.234,56');
     expect(roughMoney(17433).replace(/\s/g, ' ')).toBe('R$ 174');
