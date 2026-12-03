@@ -1,4 +1,4 @@
-import { monthName, monthOf, roughMoney, shiftMonth } from './finance';
+import { monthName, monthOf, monthProgress, roughMoney, shiftMonth } from './finance';
 
 // The month in a few plain sentences, the way you'd tell someone, instead of three boxes
 // with numbers. `d` is what GET /api/dashboard returns.
@@ -25,6 +25,15 @@ export function story(d, todayIso) {
   if (d.previous.expenses && d.expenses) {
     if (current) {
       lines.push(`${before} ended at ${roughMoney(d.previous.expenses)}.`);
+      // where the month is heading. Only from about the middle on: early in the month one big
+      // grocery run (or the rent) would make the guess several times too high
+      const progress = monthProgress(d.month, todayIso);
+      if (progress >= 0.4 && progress < 1) {
+        const ending = Math.round(d.expenses / progress);
+        const versus = ending > d.previous.expenses * 1.05 ? `, more than ${before}`
+          : ending < d.previous.expenses * 0.95 ? `, less than ${before}` : '';
+        lines.push(`At this pace it ends near ${roughMoney(ending)}${versus}.`);
+      }
     } else {
       const diff = d.expenses - d.previous.expenses;
       if (Math.abs(diff) < d.previous.expenses * 0.02) lines.push(`About the same as ${before}.`);

@@ -87,6 +87,16 @@ describe('the month in words', () => {
     expect(text).toContain('So far in October');
     expect(text).toContain('September ended at R$ 2.913.');
     expect(text).toContain('is still here');
+    // on the 10th it's too early to say where the month is going
+    expect(text).not.toContain('At this pace');
+  });
+
+  it('says where a month still going is heading', () => {
+    // R$ 2.613 by the 20th of 31 days is about R$ 4.050 by the end
+    expect(plain(story(base, '2026-10-20'))).toContain('At this pace it ends near R$ 4.050, more than September.');
+    expect(plain(story({ ...base, expenses: 150000 }, '2026-10-20'))).toContain('ends near R$ 2.325, less than September.');
+    // close to the month before, so no comparison
+    expect(plain(story({ ...base, expenses: 190000 }, '2026-10-20'))).toContain('At this pace it ends near R$ 2.945. Of');
   });
 
   it('says when more went out than came in, and which budget slipped', () => {
