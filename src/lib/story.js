@@ -41,6 +41,15 @@ export function story(d, todayIso) {
     }
   }
 
+  // where most of it went. Only when one category stands out: with spending spread evenly,
+  // "Food took 22%" says nothing anyone can act on
+  const spent = d.categories.filter((c) => c.spent > 0);
+  if (d.expenses && spent.length > 1) {
+    const top = spent.reduce((a, b) => (b.spent > a.spent ? b : a));
+    const share = Math.round((100 * top.spent) / d.expenses);
+    if (share >= 30) lines.push(`${top.name} took the biggest part, ${share}%.`);
+  }
+
   if (d.income) {
     if (d.balance >= 0) {
       lines.push(`Of the ${roughMoney(d.income)} that came in, ${roughMoney(d.balance)} ${current ? 'is still here' : 'was kept'}.`);

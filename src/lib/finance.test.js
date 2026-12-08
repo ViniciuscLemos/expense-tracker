@@ -109,6 +109,18 @@ describe('the month in words', () => {
     expect(text).toContain('Food went R$ 100 over its budget.');
   });
 
+  it('says which category took the biggest part, when one stands out', () => {
+    const d = (categories) => plain(story({ ...base, categories }, '2026-11-06'));
+    expect(d([{ name: 'Housing', spent: 150000 }, { name: 'Food', spent: 80000 }, { name: 'Fun', spent: 31280 }]))
+      .toContain('than September. Housing took the biggest part, 57%. Of the');
+    // spread out, or a single category: nothing to say
+    expect(d([{ name: 'A', spent: 70000 }, { name: 'B', spent: 65000 }, { name: 'C', spent: 64000 }, { name: 'D', spent: 62280 }]))
+      .not.toContain('biggest part');
+    expect(d([{ name: 'Food', spent: 261280 }])).not.toContain('biggest part');
+    // a budget with nothing spent isn't a category that took anything
+    expect(d([{ name: 'Food', spent: 0, budget_cents: 50000 }])).not.toContain('biggest part');
+  });
+
   it('an empty month is just that', () => {
     const d = { ...base, income: 0, expenses: 0, balance: 0 };
     expect(story(d, '2026-10-02')).toEqual(['Nothing written down for October yet.']);
