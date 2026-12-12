@@ -1,4 +1,4 @@
-import { formatMoney, monthProgress, roughMoney } from '../lib/finance';
+import { formatMoney, monthProgress, perDayLeft, roughMoney } from '../lib/finance';
 
 // Each category against its budget. In the month that's still going there's a small mark on
 // the bar for where the spending "should" be by today, so 60% spent on the 10th looks wrong
@@ -18,6 +18,7 @@ export default function Budgets({ categories, month, todayIso, onSetUp }) {
         {budgeted.map((c) => {
           const share = c.spent / c.budget_cents;
           const over = c.spent - c.budget_cents;
+          const daily = perDayLeft(c.budget_cents, c.spent, month, todayIso);
           return (
             <li key={c.id} className={over > 0 ? 'over' : ''}>
               <div className="budget-text">
@@ -32,6 +33,10 @@ export default function Budgets({ categories, month, todayIso, onSetUp }) {
                 {progress > 0 && progress < 1 && <div className="pace" style={{ left: `${progress * 100}%` }} />}
               </div>
               {over > 0 && <p className="over-note">{roughMoney(over)} over</p>}
+              {daily && daily.days > 1 && (
+                <p className="day-note">about {roughMoney(daily.cents)} a day for the {daily.days} days left</p>
+              )}
+              {daily && daily.days === 1 && <p className="day-note">{roughMoney(daily.cents)} left for today</p>}
             </li>
           );
         })}

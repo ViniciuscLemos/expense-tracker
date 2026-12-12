@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  calendarWeeks, formatMoney, groupByDay, monthName, monthProgress, parseAmount, roughMoney, shiftMonth, toCsv,
+  calendarWeeks, formatMoney, groupByDay, monthName, monthProgress, parseAmount, perDayLeft, roughMoney, shiftMonth, toCsv,
 } from './finance';
 import { story } from './story';
 
@@ -52,6 +52,15 @@ describe('months and days', () => {
     expect(monthProgress('2026-10', '2026-11-02')).toBe(1);
     expect(monthProgress('2026-12', '2026-11-02')).toBe(0);
     expect(monthProgress('2026-11', '2026-11-15')).toBe(0.5);
+  });
+
+  it('splits what is left of a budget over the days to go', () => {
+    // R$ 460 left on Oct 12th: 20 days counting today
+    expect(perDayLeft(100000, 54000, '2026-10', '2026-10-12')).toEqual({ cents: 2300, days: 20 });
+    // the last day gets all of it
+    expect(perDayLeft(100000, 99000, '2026-10', '2026-10-31')).toEqual({ cents: 1000, days: 1 });
+    expect(perDayLeft(100000, 100000, '2026-10', '2026-10-12')).toBeNull();
+    expect(perDayLeft(100000, 54000, '2026-09', '2026-10-12')).toBeNull();
   });
 
   it('groups entries by day with what went out and came in', () => {

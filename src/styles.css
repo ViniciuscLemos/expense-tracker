@@ -367,6 +367,7 @@ footer a { color: inherit; }
 .over .bar { background: repeating-linear-gradient(-45deg, var(--rule-faint) 0 4px, transparent 4px 7px); }
 .over .bar .fill { background: var(--over) !important; }
 .over-note { margin: 3px 0 0; font-size: 12px; color: var(--over); }
+.day-note { margin: 3px 0 0; font-size: 12px; color: var(--ink-soft); }
 .budgets ul.loose { gap: 6px; }
 .loose li { display: flex; justify-content: space-between; font-size: 14px; color: var(--ink-soft); }
 .loose li span:first-child { display: inline-flex; align-items: center; gap: 7px; }

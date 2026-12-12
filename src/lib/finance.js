@@ -113,3 +113,13 @@ export function monthProgress(month, todayIso) {
   const [year, m] = month.split('-').map(Number);
   return dayNumber(todayIso) / new Date(year, m, 0).getDate();
 }
+
+// what's left of a budget split over the days still to go, today included: R$ 460 left on
+// the 12th of a 31-day month is about R$ 23 a day. Only for the month that's still going and
+// a budget that isn't gone yet; null otherwise
+export function perDayLeft(budgetCents, spentCents, month, todayIso) {
+  if (monthOf(todayIso) !== month || spentCents >= budgetCents) return null;
+  const [year, m] = month.split('-').map(Number);
+  const days = new Date(year, m, 0).getDate() - dayNumber(todayIso) + 1;
+  return { cents: Math.floor((budgetCents - spentCents) / days), days };
+}
