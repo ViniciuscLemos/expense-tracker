@@ -376,6 +376,7 @@ footer a { color: inherit; }
 .calendar table { width: 100%; border-collapse: separate; border-spacing: 4px; margin: -4px; table-layout: fixed; }
 .calendar th { font-size: 11px; font-weight: 500; color: var(--ink-faint); text-align: center; padding-bottom: 2px; }
 .calendar td { padding: 0; }
+.calendar-note { margin: 10px 0 0; font-size: 13px; color: var(--ink-faint); }
 .cell {
   width: 100%;
   aspect-ratio: 1;

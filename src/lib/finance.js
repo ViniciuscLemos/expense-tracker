@@ -106,6 +106,26 @@ export function calendarWeeks(month) {
   return Array.from({ length: cells.length / 7 }, (_, i) => cells.slice(i * 7, i * 7 + 7));
 }
 
+// days with nothing spent, up to today in the month that's still going (tomorrow hasn't had
+// the chance yet), and the longest run of them. A future month has none to count: null
+export function quietDays(month, spentByDay, todayIso) {
+  if (monthOf(todayIso) < month) return null;
+  const days = calendarWeeks(month).flat().filter((day) => day && day <= todayIso);
+  let count = 0;
+  let run = 0;
+  let longest = 0;
+  for (const day of days) {
+    if (spentByDay[day]) {
+      run = 0;
+      continue;
+    }
+    count++;
+    run++;
+    longest = Math.max(longest, run);
+  }
+  return { count, longest, of: days.length };
+}
+
 // how far into the month a day is, from 0 to 1, for the "where you should be by now" mark
 export function monthProgress(month, todayIso) {
   if (monthOf(todayIso) < month) return 0;

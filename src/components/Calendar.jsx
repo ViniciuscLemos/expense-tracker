@@ -1,4 +1,4 @@
-import { calendarWeeks, dayNumber, formatMoney } from '../lib/finance';
+import { calendarWeeks, dayNumber, formatMoney, quietDays } from '../lib/finance';
 
 const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
@@ -10,6 +10,7 @@ export default function Calendar({ month, days, todayIso, onPick }) {
   // otherwise every other day looks empty next to it
   const sorted = days.map((d) => d.spent).filter(Boolean).sort((a, b) => b - a);
   const top = sorted[1] || sorted[0] || 1;
+  const quiet = quietDays(month, spent, todayIso);
 
   const level = (day) => {
     const value = spent[day] || 0;
@@ -47,6 +48,12 @@ export default function Calendar({ month, days, todayIso, onPick }) {
           ))}
         </tbody>
       </table>
+      {quiet?.count > 0 && (
+        <p className="calendar-note">
+          {quiet.count} {quiet.count === 1 ? 'day' : 'days'} of {quiet.of} without spending
+          {quiet.longest > 1 ? `, ${quiet.longest} in a row at most` : ''}.
+        </p>
+      )}
     </section>
   );
 }

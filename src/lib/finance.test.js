@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  calendarWeeks, formatMoney, groupByDay, monthName, monthProgress, parseAmount, perDayLeft, roughMoney, shiftMonth, toCsv,
+  calendarWeeks, formatMoney, groupByDay, monthName, monthProgress, parseAmount, perDayLeft, quietDays, roughMoney, shiftMonth, toCsv,
 } from './finance';
 import { story } from './story';
 
@@ -134,5 +134,20 @@ describe('the month in words', () => {
     const d = { ...base, income: 0, expenses: 0, balance: 0 };
     expect(story(d, '2026-10-02')).toEqual(['Nothing written down for October yet.']);
     expect(story({ ...d, month: '2026-12' }, '2026-10-02')).toEqual(["December hasn't started yet."]);
+  });
+});
+
+describe('days without spending', () => {
+  const spent = { '2026-10-01': 180000, '2026-10-02': 2500, '2026-10-06': 4000, '2026-10-07': 900 };
+
+  it('counts them up to today in the month going on, with the longest run', () => {
+    // 3, 4, 5 and 8, 9, 10
+    expect(quietDays('2026-10', spent, '2026-10-10')).toEqual({ count: 6, longest: 3, of: 10 });
+    expect(quietDays('2026-10', spent, '2026-10-01')).toEqual({ count: 0, longest: 0, of: 1 });
+  });
+
+  it('takes the whole of a month that is over, and nothing from one that has not started', () => {
+    expect(quietDays('2026-10', spent, '2026-11-15')).toEqual({ count: 27, longest: 24, of: 31 });
+    expect(quietDays('2026-12', spent, '2026-11-15')).toBeNull();
   });
 });
