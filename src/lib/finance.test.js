@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  calendarWeeks, formatMoney, groupByDay, monthName, monthProgress, parseAmount, perDayLeft, quietDays, roughMoney, shiftMonth, toCsv,
+  calendarWeeks, formatMoney, groupByDay, installments, monthName, monthProgress, parseAmount, perDayLeft, quietDays, roughMoney, shiftMonth, toCsv,
 } from './finance';
 import { story } from './story';
 
@@ -149,5 +149,33 @@ describe('days without spending', () => {
   it('takes the whole of a month that is over, and nothing from one that has not started', () => {
     expect(quietDays('2026-10', spent, '2026-11-15')).toEqual({ count: 27, longest: 24, of: 31 });
     expect(quietDays('2026-12', spent, '2026-11-15')).toBeNull();
+  });
+});
+
+describe('installments', () => {
+  const tv = { kind: 'expense', category_id: 3, amount_cents: 100000, description: 'TV', day: '2026-12-18' };
+
+  it('puts one part in each month, on the same day', () => {
+    const parts = installments(tv, 3);
+    expect(parts.map((p) => p.day)).toEqual(['2026-12-18', '2027-01-18', '2027-02-18']);
+    expect(parts.map((p) => p.description)).toEqual(['TV (1/3)', 'TV (2/3)', 'TV (3/3)']);
+    expect(parts.every((p) => p.category_id === 3 && p.kind === 'expense')).toBe(true);
+  });
+
+  it('the parts always add up to what was paid', () => {
+    // R$ 1.000 in 3 doesn't split evenly: the odd cent goes on the first part
+    expect(installments(tv, 3).map((p) => p.amount_cents)).toEqual([33334, 33333, 33333]);
+    expect(installments({ ...tv, amount_cents: 1001 }, 4).map((p) => p.amount_cents)).toEqual([251, 250, 250, 250]);
+  });
+
+  it('a 31st lands on the last day of a shorter month', () => {
+    const days = installments({ ...tv, day: '2027-01-31' }, 4).map((p) => p.day);
+    expect(days).toEqual(['2027-01-31', '2027-02-28', '2027-03-31', '2027-04-30']);
+  });
+
+  it('keeps the description inside the 120 characters', () => {
+    const long = installments({ ...tv, description: 'x'.repeat(120) }, 12);
+    expect(long[11].description).toHaveLength(120);
+    expect(long[11].description.endsWith(' (12/12)')).toBe(true);
   });
 });

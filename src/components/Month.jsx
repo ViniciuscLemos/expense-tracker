@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, query } from '../lib/api';
 import { sendOrKeep, sendWaiting, waiting } from '../lib/outbox';
-import { formatMoney, monthName, monthOf, shiftMonth, toCsv, today, yearOf } from '../lib/finance';
+import { formatMoney, installments, monthName, monthOf, shiftMonth, toCsv, today, yearOf } from '../lib/finance';
 import { story } from '../lib/story';
 import Biggest from './Biggest';
 import Budgets from './Budgets';
@@ -89,8 +89,13 @@ export default function Month({ categories, startMonth, onCategories }) {
     if (turn === listTurn.current) setList((l) => ({ entries: [...l.entries, ...page.entries], next: page.next, loading: false }));
   }
 
-  async function add(entry, repeat) {
-    if (repeat) {
+  async function add(entry, repeat, parts = 1) {
+    if (parts > 1) {
+      // one entry per month; any that can't go now waits in the outbox like a single one would
+      let kept = false;
+      for (const part of installments(entry, parts)) kept = (await sendOrKeep(part, post)).kept || kept;
+      if (kept) return setPending(waiting());
+    } else if (repeat) {
       // written down once, and the server writes it again on the same day every month
       const { day, ...rest } = entry;
       await api('/recurring', { method: 'POST', body: { ...rest, first_day: day } });

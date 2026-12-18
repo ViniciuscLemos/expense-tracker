@@ -539,6 +539,8 @@ footer a { color: inherit; }
 .entry-line .split-with input { font-size: 14px; width: 170px; padding: 2px 0; }
 .entry-line .repeat { flex-direction: row; align-items: center; gap: 7px; font-size: 13px; color: var(--ink-soft); }
 .entry-line .repeat input { accent-color: var(--pen); margin: 0; }
+.entry-line .parts { flex-direction: row; align-items: baseline; gap: 7px; font-size: 13px; color: var(--ink-soft); }
+.entry-line .parts input { font-size: 14px; width: 3.2em; padding: 2px 0; text-align: center; }
 .entry .cat .monthly { color: var(--ink-faint); font-style: italic; }
 .recurring-row {
   display: grid;

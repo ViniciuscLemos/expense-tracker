@@ -143,3 +143,25 @@ export function perDayLeft(budgetCents, spentCents, month, todayIso) {
   const days = new Date(year, m, 0).getDate() - dayNumber(todayIso) + 1;
   return { cents: Math.floor((budgetCents - spentCents) / days), days };
 }
+
+// "parcelado em 3x": a purchase paid over several card bills. Each part goes in its own month,
+// on the same day (the 31st falls on the last day of a shorter month), described as "TV (2/3)".
+// The cents that don't split evenly go on the first parts, so the parts always add up
+export function installments(entry, parts) {
+  const base = Math.floor(entry.amount_cents / parts);
+  const extra = entry.amount_cents - base * parts;
+  const [year, m, d] = entry.day.split('-').map(Number);
+  return Array.from({ length: parts }, (_, i) => {
+    const month = shiftMonth(`${year}-${String(m).padStart(2, '0')}`, i);
+    const [y, mm] = month.split('-').map(Number);
+    const last = new Date(y, mm, 0).getDate();
+    const suffix = ` (${i + 1}/${parts})`;
+    return {
+      ...entry,
+      amount_cents: base + (i < extra ? 1 : 0),
+      // the description field takes 120 characters, the suffix included
+      description: entry.description.slice(0, 120 - suffix.length) + suffix,
+      day: `${month}-${String(Math.min(d, last)).padStart(2, '0')}`,
+    };
+  });
+}

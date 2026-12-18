@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { api } from '../lib/api';
-import { amountField, parseAmount, today } from '../lib/finance';
+import { amountField, formatMoney, parseAmount, today } from '../lib/finance';
 
 // The line at the top of the notebook where a new entry is written, and the same line again
 // in place of an entry being edited.
@@ -12,6 +12,9 @@ export default function EntryLine({ categories, editing, defaultDay, onSave, onC
   const [amount, setAmount] = useState(editing ? amountField(editing.amount_cents) : '');
   const [day, setDay] = useState(editing?.day || defaultDay || today());
   const [repeat, setRepeat] = useState(false);
+  // bought in installments ("em 3x"): how many parts, one per month
+  const [split3x, setSplit3x] = useState(false);
+  const [parts, setParts] = useState('3');
   // paid for two: half of it is someone else's, and they owe it
   const [split, setSplit] = useState(!!editing?.split_with);
   const [splitWith, setSplitWith] = useState(editing?.split_with || '');
@@ -22,7 +25,10 @@ export default function EntryLine({ categories, editing, defaultDay, onSave, onC
 
   function changeKind(next) {
     setKind(next);
-    if (next !== 'expense') setSplit(false);
+    if (next !== 'expense') {
+      setSplit(false);
+      setSplit3x(false);
+    }
     setCategoryId(usable(next)[0]?.id || '');
   }
 
@@ -34,17 +40,21 @@ export default function EntryLine({ categories, editing, defaultDay, onSave, onC
     if (!day) return setError('Which day?');
     if (split && !splitWith.trim()) return setError('Half of it is whose?');
     if (split && repeat) return setError('A split goes on one entry at a time for now: untick one of them.');
+    const count = split3x ? Number(parts) : 1;
+    if (split3x && (!Number.isInteger(count) || count < 2 || count > 24)) return setError('In how many parts? From 2 to 24.');
+    if (split3x && repeat) return setError('Every month or in parts, not both: untick one of them.');
     const entry = { kind, category_id: Number(categoryId), amount_cents: cents, description: description.trim(), day };
     if (split) entry.split_with = splitWith.trim();
     else if (editing?.split_with) entry.split_with = '';
     setBusy(true);
     try {
-      await onSave(entry, repeat);
+      await onSave(entry, repeat, count);
       setError('');
       if (!editing) {
         setDescription('');
         setAmount('');
         setRepeat(false);
+        setSplit3x(false);
         setSplit(false);
         setSplitWith('');
         first.current?.focus();
@@ -92,6 +102,20 @@ export default function EntryLine({ categories, editing, defaultDay, onSave, onC
           <label className="repeat">
             <input type="checkbox" checked={repeat} onChange={(e) => setRepeat(e.target.checked)} />
             every month, on this day
+          </label>
+        )}
+        {!editing && kind === 'expense' && (
+          <label className="repeat">
+            <input type="checkbox" checked={split3x} onChange={(e) => setSplit3x(e.target.checked)} />
+            in installments
+          </label>
+        )}
+        {split3x && (
+          <label className="parts">
+            <input type="number" min="2" max="24" value={parts} onChange={(e) => setParts(e.target.value)} aria-label="How many parts" />
+            <span aria-live="polite">
+              {parseAmount(amount) && Number(parts) >= 2 ? `× ${formatMoney(Math.ceil(parseAmount(amount) / Number(parts)))}, one a month` : 'parts, one a month'}
+            </span>
           </label>
         )}
         {kind === 'expense' && (

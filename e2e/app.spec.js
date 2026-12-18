@@ -106,6 +106,26 @@ test('every month: written once, shows up on its own and in the list', async ({ 
   await expect(row).toContainText('paused');
 });
 
+test('bought in installments: one part a month, on the same day', async ({ page }) => {
+  await signUp(page);
+  const line = page.locator('form.entry-line').first();
+  await line.getByLabel('What').fill('TV');
+  await line.getByLabel('R$').fill('1.000');
+  await line.getByLabel('Category').selectOption({ label: 'Shopping' });
+  await line.getByLabel('in installments').check();
+  await line.getByLabel('How many parts').fill('3');
+  await expect(line).toContainText('× R$ 333,34, one a month');
+  await line.getByRole('button', { name: 'Write it down' }).click();
+
+  await expect(page.locator('.ledger-days')).toContainText('TV (1/3)');
+  await expect(figure(page, 'went out')).toHaveText(/333,34/);
+  await page.getByRole('button', { name: 'Next month' }).click();
+  await expect(page.locator('.ledger-days')).toContainText('TV (2/3)');
+  await expect(figure(page, 'went out')).toHaveText(/333,33/);
+  await page.getByRole('button', { name: 'Next month' }).click();
+  await expect(page.locator('.ledger-days')).toContainText('TV (3/3)');
+});
+
 test("the demo opens Marina's six months", async ({ page }) => {
   await page.goto('./');
   await page.getByRole('button', { name: "Open Marina's notebook" }).click();
