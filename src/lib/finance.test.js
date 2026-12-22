@@ -130,6 +130,19 @@ describe('the month in words', () => {
     expect(d([{ name: 'Food', spent: 0, budget_cents: 50000 }])).not.toContain('biggest part');
   });
 
+  it('says which category went furthest above its usual', () => {
+    const d = (categories, day = '2026-11-06') => plain(story({ ...base, categories }, day));
+    const food = { name: 'Food', spent: 90000, usual: 58000 };
+    const fun = { name: 'Fun', spent: 30000, usual: 10000 };
+    expect(d([food, fun])).toContain('Food took R$ 320 more than in a usual month. Of the');
+    expect(d([food, fun])).not.toContain('Fun took');
+    expect(d([food], '2026-10-10')).toContain('Food already took R$ 320 more than in a usual month.');
+    // a small category, a small change, or no usual to compare with
+    for (const c of [{ spent: 4000, usual: 1000 }, { spent: 70000, usual: 60000 }, { spent: 90000, usual: null }]) {
+      expect(d([{ name: 'Food', ...c }])).not.toContain('usual month');
+    }
+  });
+
   it('an empty month is just that', () => {
     const d = { ...base, income: 0, expenses: 0, balance: 0 };
     expect(story(d, '2026-10-02')).toEqual(['Nothing written down for October yet.']);

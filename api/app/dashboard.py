@@ -35,12 +35,18 @@ def dashboard(month: str = Query(pattern=r"^\d{4}-\d{2}$"), user=Depends(current
     else:
         days_so_far = 0
 
+    # "usual" is the average of the three months before, only for a category that showed up in
+    # all three: with fewer, a yearly bill or a new category would look like a habit
     categories = conn.execute(
-        "SELECT c.id, c.name, c.color, c.budget_cents, coalesce(sum(e.amount_cents), 0) AS spent, count(e.id) AS entries "
+        "SELECT c.id, c.name, c.color, c.budget_cents, coalesce(sum(e.amount_cents), 0) AS spent, count(e.id) AS entries, "
+        "u.usual "
         "FROM categories c LEFT JOIN entries e ON e.category_id = c.id AND e.day >= %s AND e.day < %s "
+        "LEFT JOIN (SELECT category_id, (sum(amount_cents) / 3)::bigint AS usual FROM entries "
+        "WHERE user_id = %s AND kind = 'expense' AND day >= %s AND day < %s "
+        "GROUP BY category_id HAVING count(DISTINCT date_trunc('month', day)) = 3) u ON u.category_id = c.id "
         "WHERE c.user_id = %s AND c.kind = 'expense' "
-        "GROUP BY c.id HAVING coalesce(sum(e.amount_cents), 0) > 0 OR c.budget_cents IS NOT NULL "
-        "ORDER BY spent DESC, c.name", (start, end, uid)).fetchall()
+        "GROUP BY c.id, u.usual HAVING coalesce(sum(e.amount_cents), 0) > 0 OR c.budget_cents IS NOT NULL "
+        "ORDER BY spent DESC, c.name", (start, end, uid, shift(start, -3), start, uid)).fetchall()
 
     # one row per day of the month, the ones without entries included, for the calendar
     days = conn.execute(

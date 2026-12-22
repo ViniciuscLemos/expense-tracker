@@ -50,6 +50,15 @@ export function story(d, todayIso) {
     if (share >= 30) lines.push(`${top.name} took the biggest part, ${share}%.`);
   }
 
+  // the category furthest above its own usual (the average of the three months before). Both a
+  // share and an amount have to be big: 40% more of a R$ 20 category isn't news
+  const above = spent
+    .filter((c) => c.usual && c.spent >= c.usual * 1.3 && c.spent - c.usual >= 5000)
+    .sort((a, b) => (b.spent - b.usual) - (a.spent - a.usual))[0];
+  if (above) {
+    lines.push(`${above.name} ${current ? 'already ' : ''}took ${roughMoney(above.spent - above.usual)} more than in a usual month.`);
+  }
+
   if (d.income) {
     if (d.balance >= 0) {
       lines.push(`Of the ${roughMoney(d.income)} that came in, ${roughMoney(d.balance)} ${current ? 'is still here' : 'was kept'}.`);

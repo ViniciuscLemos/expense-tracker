@@ -29,6 +29,25 @@ def test_the_month_in_one_request(ana):
     assert [b["description"] for b in d["biggest"]] == ["Rent", "Groceries", "Pizza"]
 
 
+def test_what_a_category_usually_costs(ana, app):
+    for month, cents in (("07", 30000), ("08", 40000), ("09", 50000)):
+        add(ana, "Groceries", cents - 1000, f"2026-{month}-01")
+        add(ana, "Bakery", 1000, f"2026-{month}-28")
+    # two months out of three isn't a habit yet, and June is too far back to count
+    add(ana, "Cinema", 9000, "2026-06-30", cat="Fun")
+    add(ana, "Cinema", 9000, "2026-08-10", cat="Fun")
+    add(ana, "Cinema", 9000, "2026-09-10", cat="Fun")
+    add(ana, "Groceries", 90000, "2026-10-05")
+    add(ana, "Cinema", 5000, "2026-10-06", cat="Fun")
+
+    def usual(month):
+        rows = ana.get("/api/dashboard", params={"month": month}).json()["categories"]
+        return {c["name"]: (c["spent"], c["usual"]) for c in rows}
+
+    assert usual("2026-10") == {"Food": (90000, 40000), "Fun": (5000, None)}
+    assert usual("2026-09") == {"Food": (50000, None), "Fun": (9000, None)}
+
+
 def test_categories_with_a_budget_show_up_even_with_nothing_spent(ana):
     fun = category(ana, "Fun")["id"]
     ana.patch(f"/api/categories/{fun}", json={"budget_cents": 20000})
